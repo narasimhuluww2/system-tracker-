@@ -1,0 +1,3201 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYSTEM // Progress Tracker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js">
+        const firebaseConfig = {
+            apiKey: "AIzaSyCvJwbeHhxsU7K7bRqW6F_WgGvSkyo40YI",
+            authDomain: "joe-gearless.firebaseapp.com",
+            databaseURL: "https://joe-gearless-default-rtdb.firebaseio.com",
+            projectId: "joe-gearless",
+            storageBucket: "joe-gearless.firebasestorage.app",
+            messagingSenderId: "695401879818",
+            appId: "1:695401879818:web:2463626f235516effb02f3",
+            measurementId: "G-PH9P78DT6D"
+        };
+    </script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-deep: #020810;
+            --bg-panel: rgba(4, 16, 36, 0.92);
+            --bg-panel2: rgba(6, 22, 48, 0.85);
+            --cyan: #00e5ff;
+            --cyan-dim: rgba(0, 229, 255, 0.15);
+            --cyan-glow: rgba(0, 229, 255, 0.4);
+            --green: #39ff14;
+            --green-dim: rgba(57, 255, 20, 0.15);
+            --red: #ff2d55;
+            --red-dim: rgba(255, 45, 85, 0.15);
+            --gold: #ffd700;
+            --gold-dim: rgba(255, 215, 0, 0.15);
+            --blue-accent: #0066ff;
+            --text-bright: #e8f4ff;
+            --text-mid: #7ab8d4;
+            --text-dim: #3a6480;
+            --border-cyan: rgba(0, 229, 255, 0.35);
+            --border-bright: rgba(0, 229, 255, 0.7);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-bright);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 60% at 20% 10%, rgba(0, 60, 120, 0.25) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 80% at 80% 90%, rgba(0, 40, 100, 0.2) 0%, transparent 60%),
+                radial-gradient(ellipse 40% 40% at 50% 50%, rgba(0, 20, 60, 0.3) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Grid mesh background */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-deep);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--cyan);
+            border-radius: 0;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #fff;
+        }
+
+        /* ── HEADER / STATUS PANEL ── */
+        .header {
+            position: relative;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-cyan);
+            padding: 28px 32px;
+            margin-bottom: 24px;
+            clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px));
+            animation: panelIn 0.6s ease-out;
+            box-shadow: 0 0 40px rgba(0, 229, 255, 0.08), inset 0 0 60px rgba(0, 100, 200, 0.05);
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: -1px;
+            right: -1px;
+            bottom: -1px;
+            background: linear-gradient(135deg, var(--cyan) 0%, transparent 30%, transparent 70%, var(--cyan) 100%);
+            clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px));
+            opacity: 0.2;
+            pointer-events: none;
+        }
+
+        @keyframes panelIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .status-label {
+            font-family: 'Orbitron', monospace;
+            font-size: 11px;
+            letter-spacing: 5px;
+            color: var(--cyan);
+            text-transform: uppercase;
+            margin-bottom: 18px;
+            opacity: 0.7;
+        }
+
+        .header-main {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 40px;
+            align-items: center;
+        }
+
+        /* Level block */
+        .level-block {
+            text-align: center;
+            border: 1px solid var(--border-cyan);
+            padding: 16px 28px;
+            position: relative;
+            background: var(--cyan-dim);
+            clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+        }
+
+        .level-num {
+            font-family: 'Orbitron', monospace;
+            font-size: 64px;
+            font-weight: 900;
+            color: var(--cyan);
+            line-height: 1;
+            text-shadow: 0 0 20px var(--cyan), 0 0 40px rgba(0, 229, 255, 0.5);
+            letter-spacing: -2px;
+        }
+
+        .level-label {
+            font-family: 'Orbitron', monospace;
+            font-size: 10px;
+            letter-spacing: 4px;
+            color: var(--text-mid);
+            margin-top: 4px;
+        }
+
+        /* Player info */
+        .player-info {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .player-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-bright);
+            letter-spacing: 2px;
+        }
+
+        .player-meta {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            font-size: 13px;
+            color: var(--text-mid);
+            letter-spacing: 1px;
+        }
+
+        .meta-item span {
+            color: var(--cyan);
+            font-weight: 700;
+        }
+
+        /* HP/MP/EXP bars */
+        .bars-block {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 280px;
+        }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bar-icon {
+            font-size: 16px;
+            width: 20px;
+            text-align: center;
+        }
+
+        .bar-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            color: var(--text-mid);
+            width: 30px;
+        }
+
+        .bar-track {
+            flex: 1;
+            height: 14px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+            clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+        }
+
+        .bar-fill {
+            height: 100%;
+            position: relative;
+            transition: width 0.8s ease;
+        }
+
+        .bar-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: barShimmer 2s infinite;
+        }
+
+        @keyframes barShimmer {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            100% {
+                transform: translateX(300%);
+            }
+        }
+
+        .hp-fill {
+            background: linear-gradient(90deg, #cc0022, var(--red));
+        }
+
+        .mp-fill {
+            background: linear-gradient(90deg, #0022cc, #3399ff);
+        }
+
+        .exp-fill {
+            background: linear-gradient(90deg, #cc7700, var(--gold));
+        }
+
+        .bar-val {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px;
+            color: var(--text-mid);
+            width: 70px;
+            text-align: right;
+        }
+
+        /* Fatigue indicator */
+        .fatigue-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid rgba(255, 45, 85, 0.4);
+            padding: 12px 18px;
+            background: rgba(255, 45, 85, 0.05);
+            clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+        }
+
+        .fatigue-icon {
+            font-size: 20px;
+        }
+
+        .fatigue-label {
+            font-family: 'Orbitron', monospace;
+            font-size: 9px;
+            letter-spacing: 2px;
+            color: var(--red);
+        }
+
+        .fatigue-val {
+            font-family: 'Orbitron', monospace;
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--red);
+            text-shadow: 0 0 12px var(--red);
+        }
+
+        /* Stats grid */
+        .stats-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .stat-card {
+            background: var(--bg-panel2);
+            border: 1px solid var(--border-cyan);
+            padding: 16px 20px;
+            position: relative;
+            clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+            transition: all 0.25s ease;
+            cursor: default;
+        }
+
+        .stat-card:hover {
+            border-color: var(--cyan);
+            background: rgba(0, 229, 255, 0.08);
+            box-shadow: 0 0 20px rgba(0, 229, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .stat-abbr {
+            font-family: 'Orbitron', monospace;
+            font-size: 11px;
+            letter-spacing: 2px;
+            color: var(--text-mid);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stat-abbr-icon {
+            font-size: 14px;
+        }
+
+        .stat-num {
+            font-family: 'Orbitron', monospace;
+            font-size: 30px;
+            font-weight: 700;
+            color: var(--text-bright);
+            line-height: 1;
+        }
+
+        .stat-bonus {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            color: var(--green);
+            margin-left: 4px;
+        }
+
+        .stat-sub {
+            font-size: 11px;
+            color: var(--text-dim);
+            margin-top: 4px;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        /* Available Points badge */
+        .avail-points {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-family: 'Orbitron', monospace;
+            font-size: 8px;
+            letter-spacing: 1px;
+            color: var(--gold);
+            background: var(--gold-dim);
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            padding: 2px 6px;
+        }
+
+        /* ── NAVIGATION ── */
+        .nav-bar {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 24px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            position: relative;
+        }
+
+        .nav-bar::after {
+            content: '';
+            position: absolute;
+            bottom: 4px;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: var(--border-cyan);
+        }
+
+        .nav-tab {
+            padding: 10px 22px;
+            background: transparent;
+            border: 1px solid transparent;
+            border-bottom: none;
+            color: var(--text-dim);
+            cursor: pointer;
+            font-family: 'Orbitron', monospace;
+            font-size: 10px;
+            letter-spacing: 2px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            position: relative;
+            clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+        }
+
+        .nav-tab:hover {
+            color: var(--cyan);
+            border-color: var(--border-cyan);
+            background: var(--cyan-dim);
+        }
+
+        .nav-tab.active {
+            color: var(--bg-deep);
+            background: var(--cyan);
+            border-color: var(--cyan);
+            text-shadow: none;
+            box-shadow: 0 0 20px var(--cyan-glow);
+        }
+
+        /* ── SECTIONS ── */
+        .section {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ── CATEGORY / QUEST PANEL ── */
+        .category {
+            margin-bottom: 20px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-cyan);
+            position: relative;
+            clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+            transition: box-shadow 0.3s;
+        }
+
+        .category:hover {
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.1);
+        }
+
+        .category::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: var(--cyan);
+            box-shadow: 0 0 10px var(--cyan);
+        }
+
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            border-bottom: 1px solid rgba(0, 229, 255, 0.15);
+        }
+
+        .category-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--cyan);
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .category-time {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            color: var(--text-mid);
+            background: rgba(0, 229, 255, 0.08);
+            border: 1px solid var(--border-cyan);
+            padding: 4px 10px;
+        }
+
+        .mark-all-btn {
+            padding: 6px 14px;
+            background: var(--cyan-dim);
+            border: 1px solid var(--cyan);
+            color: var(--cyan);
+            cursor: pointer;
+            font-family: 'Orbitron', monospace;
+            font-size: 9px;
+            letter-spacing: 2px;
+            transition: all 0.2s;
+            clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+        }
+
+        .mark-all-btn:hover {
+            background: var(--cyan);
+            color: var(--bg-deep);
+        }
+
+        .task-list {
+            padding: 12px 20px;
+        }
+
+        /* ── TASK ITEM ── */
+        .task-item {
+            display: flex;
+            gap: 14px;
+            padding: 14px 16px;
+            background: rgba(4, 20, 44, 0.6);
+            border: 1px solid rgba(0, 229, 255, 0.1);
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+            align-items: flex-start;
+            clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
+        }
+
+        .task-item:hover {
+            background: rgba(0, 229, 255, 0.06);
+            border-color: var(--border-cyan);
+            transform: translateX(4px);
+        }
+
+        .task-item.completed {
+            background: rgba(57, 255, 20, 0.05);
+            border-color: rgba(57, 255, 20, 0.25);
+        }
+
+        .task-item.completed::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--green);
+            box-shadow: 0 0 8px var(--green);
+        }
+
+        /* Custom checkbox */
+        .checkbox-wrapper {
+            position: relative;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+        .checkbox-wrapper input[type="checkbox"] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border: 1px solid var(--cyan);
+            background: rgba(0, 229, 255, 0.05);
+            cursor: pointer;
+            position: relative;
+            clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+            transition: all 0.2s;
+        }
+
+        .checkbox-wrapper input[type="checkbox"]:checked {
+            background: var(--green);
+            border-color: var(--green);
+            box-shadow: 0 0 10px var(--green);
+        }
+
+        .checkbox-wrapper input[type="checkbox"]:checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 13px;
+            color: var(--bg-deep);
+            font-weight: 900;
+        }
+
+        .task-content {
+            flex: 1;
+        }
+
+        .task-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-bright);
+            margin-bottom: 4px;
+            letter-spacing: 0.5px;
+            transition: all 0.3s;
+        }
+
+        .task-item.completed .task-name {
+            color: var(--green);
+            text-decoration: line-through;
+            opacity: 0.7;
+        }
+
+        .task-detail {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            color: var(--text-dim);
+            line-height: 1.6;
+        }
+
+        .task-badge {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 2px 8px;
+            background: var(--gold-dim);
+            color: var(--gold);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            font-family: 'Orbitron', monospace;
+            font-size: 9px;
+            letter-spacing: 1px;
+        }
+
+        /* ── OVERALL PROGRESS BAR ── */
+        .overall-bar-wrap {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-cyan);
+            padding: 20px 28px;
+            margin-bottom: 24px;
+            clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+        }
+
+        .overall-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .overall-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 10px;
+            letter-spacing: 3px;
+            color: var(--text-mid);
+        }
+
+        .overall-pct {
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--cyan);
+            text-shadow: 0 0 10px var(--cyan);
+        }
+
+        .overall-track {
+            height: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border-cyan);
+            position: relative;
+            overflow: hidden;
+            clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+        }
+
+        .overall-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--blue-accent), var(--cyan));
+            transition: width 0.8s ease;
+            position: relative;
+        }
+
+        .overall-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 4px;
+            background: white;
+            box-shadow: 0 0 10px white, 0 0 20px var(--cyan);
+            animation: cursorBlink 1s infinite;
+        }
+
+        @keyframes cursorBlink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* ── SCHEDULE TABLE ── */
+        .panel-box {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-cyan);
+            margin-bottom: 24px;
+            clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+        }
+
+        .panel-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-cyan);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .panel-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 12px;
+            letter-spacing: 3px;
+            color: var(--cyan);
+            font-weight: 700;
+        }
+
+        .panel-title-line {
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--border-cyan), transparent);
+        }
+
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .schedule-table th {
+            background: rgba(0, 229, 255, 0.08);
+            padding: 12px 20px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-cyan);
+            font-family: 'Orbitron', monospace;
+            font-size: 9px;
+            letter-spacing: 3px;
+            color: var(--cyan);
+            font-weight: 500;
+        }
+
+        .schedule-table td {
+            padding: 12px 20px;
+            border-bottom: 1px solid rgba(0, 229, 255, 0.06);
+            font-size: 13px;
+            color: var(--text-bright);
+        }
+
+        .schedule-table tr:hover td {
+            background: rgba(0, 229, 255, 0.04);
+        }
+
+        .schedule-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .time-slot {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            color: var(--cyan);
+        }
+
+        /* ── CHARTS ── */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .chart-box {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-cyan);
+            padding: 24px;
+            clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+        }
+
+        /* ── WEEKLY PROGRESS BARS ── */
+        .weekly-stat-list {
+            padding: 24px;
+        }
+
+        .prog-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 18px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid rgba(0, 229, 255, 0.08);
+        }
+
+        .prog-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .prog-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-bright);
+            width: 140px;
+            flex-shrink: 0;
+        }
+
+        .prog-track {
+            flex: 1;
+            height: 18px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border-cyan);
+            overflow: hidden;
+            position: relative;
+            clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+        }
+
+        .prog-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--blue-accent), var(--cyan));
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 6px;
+            font-family: 'Orbitron', monospace;
+            font-size: 9px;
+            color: var(--bg-deep);
+            font-weight: 700;
+        }
+
+        .prog-pct {
+            font-family: 'Orbitron', monospace;
+            font-size: 12px;
+            color: var(--cyan);
+            width: 40px;
+            text-align: right;
+        }
+
+        /* ── ACHIEVEMENTS ── */
+        .achieve-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            padding: 24px;
+        }
+
+        .achieve-card {
+            border: 1px solid;
+            padding: 16px;
+            text-align: center;
+            clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+            transition: all 0.25s;
+        }
+
+        .achieve-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .achieve-card.green {
+            border-color: rgba(57, 255, 20, 0.4);
+            background: var(--green-dim);
+        }
+
+        .achieve-card.blue {
+            border-color: var(--border-cyan);
+            background: var(--cyan-dim);
+        }
+
+        .achieve-card.gold {
+            border-color: rgba(255, 215, 0, 0.4);
+            background: var(--gold-dim);
+        }
+
+        .achieve-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .achieve-name {
+            font-family: 'Orbitron', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .achieve-card.green .achieve-name {
+            color: var(--green);
+        }
+
+        .achieve-card.blue .achieve-name {
+            color: var(--cyan);
+        }
+
+        .achieve-card.gold .achieve-name {
+            color: var(--gold);
+        }
+
+        .achieve-desc {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+
+        /* ── RESOURCE LINKS ── */
+        .resources-inner {
+            padding: 20px 24px;
+        }
+
+        .res-group {
+            margin-bottom: 20px;
+        }
+
+        .res-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .res-group-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 9px;
+            letter-spacing: 3px;
+            color: var(--text-dim);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .res-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .res-btn {
+            padding: 6px 14px;
+            background: transparent;
+            border: 1px solid var(--border-cyan);
+            color: var(--text-mid);
+            cursor: pointer;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-block;
+            clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+        }
+
+        .res-btn:hover {
+            background: var(--cyan-dim);
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+
+        /* ── CORNER DECORATIONS ── */
+        .corner-deco {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-color: var(--cyan);
+            border-style: solid;
+            opacity: 0.6;
+        }
+
+        .corner-tl {
+            top: 4px;
+            left: 4px;
+            border-width: 2px 0 0 2px;
+        }
+
+        .corner-tr {
+            top: 4px;
+            right: 4px;
+            border-width: 2px 2px 0 0;
+        }
+
+        .corner-bl {
+            bottom: 4px;
+            left: 4px;
+            border-width: 0 0 2px 2px;
+        }
+
+        .corner-br {
+            bottom: 4px;
+            right: 4px;
+            border-width: 0 2px 2px 0;
+        }
+
+        /* ── SCANNING LINE ── */
+        .scan-line {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+            opacity: 0.15;
+            animation: scanDown 8s linear infinite;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        @keyframes scanDown {
+            0% {
+                top: 0;
+            }
+
+            100% {
+                top: 100vh;
+            }
+        }
+
+        /* ── FOOTER ── */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+            border-top: 1px solid rgba(0, 229, 255, 0.1);
+        }
+
+        .footer p {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            color: var(--text-dim);
+            letter-spacing: 2px;
+        }
+
+        /* ── DATE/TIME HUD ── */
+        .datetime-hud {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .datetime-item {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            color: var(--text-mid);
+            letter-spacing: 1px;
+        }
+
+        .datetime-item span {
+            color: var(--cyan);
+        }
+
+        .hud-sep {
+            color: var(--border-cyan);
+            font-size: 18px;
+        }
+
+        /* ── WEEK SELECTOR ── */
+        .week-nav {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .day-btn {
+            padding: 8px 16px;
+            background: var(--bg-panel2);
+            border: 1px solid var(--border-cyan);
+            color: var(--text-dim);
+            cursor: pointer;
+            font-family: 'Orbitron', monospace;
+            font-size: 9px;
+            letter-spacing: 2px;
+            transition: all 0.2s;
+            clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+        }
+
+        .day-btn:hover {
+            color: var(--cyan);
+            border-color: var(--cyan);
+        }
+
+        .day-btn.active {
+            background: var(--cyan);
+            color: var(--bg-deep);
+            border-color: var(--cyan);
+            box-shadow: 0 0 16px var(--cyan-glow);
+        }
+
+        /* ── ALERT/NOTIFICATION POPUP ── */
+        @keyframes alertIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px) scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .system-alert {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(4, 20, 44, 0.97);
+            border: 1px solid var(--cyan);
+            padding: 16px 24px;
+            font-family: 'Orbitron', monospace;
+            font-size: 11px;
+            color: var(--cyan);
+            letter-spacing: 2px;
+            clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+            animation: alertIn 0.3s ease;
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.3);
+            z-index: 10000;
+            display: none;
+        }
+
+        /* Responsive */
+        /* ── RESET BUTTON ── */
+        .reset-btn {
+            padding: 8px 14px;
+            background: rgba(255, 45, 85, 0.1);
+            border: 1px solid var(--red);
+            color: var(--red);
+            cursor: pointer;
+            font-family: 'Orbitron', monospace;
+            font-size: 9px;
+            letter-spacing: 2px;
+            font-weight: 700;
+            transition: all 0.2s;
+            clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+            white-space: nowrap;
+            width: 100%;
+        }
+
+        .reset-btn:hover {
+            background: var(--red);
+            color: #fff;
+            box-shadow: 0 0 16px rgba(255, 45, 85, 0.5);
+        }
+
+        /* ── RESET CONFIRM MODAL ── */
+        .reset-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            z-index: 20000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .reset-modal-overlay.open {
+            display: flex;
+        }
+
+        .reset-modal {
+            background: rgba(4, 16, 36, 0.98);
+            border: 1px solid var(--red);
+            padding: 36px 40px;
+            clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+            box-shadow: 0 0 60px rgba(255, 45, 85, 0.3);
+            text-align: center;
+            max-width: 380px;
+            width: 90%;
+            animation: panelIn 0.2s ease;
+        }
+
+        .reset-modal-icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+        }
+
+        .reset-modal-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 15px;
+            font-weight: 900;
+            color: var(--red);
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+        }
+
+        .reset-modal-body {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            color: var(--text-mid);
+            line-height: 1.7;
+            margin-bottom: 28px;
+        }
+
+        .reset-modal-body span {
+            color: var(--red);
+            font-weight: 700;
+        }
+
+        .reset-modal-btns {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .reset-confirm-btn {
+            padding: 10px 28px;
+            background: var(--red);
+            border: 1px solid var(--red);
+            color: #fff;
+            font-family: 'Orbitron', monospace;
+            font-size: 10px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+            transition: all 0.2s;
+        }
+
+        .reset-confirm-btn:hover {
+            box-shadow: 0 0 20px rgba(255, 45, 85, 0.6);
+        }
+
+        .reset-cancel-btn {
+            padding: 10px 28px;
+            background: transparent;
+            border: 1px solid var(--border-cyan);
+            color: var(--text-mid);
+            font-family: 'Orbitron', monospace;
+            font-size: 10px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+            transition: all 0.2s;
+        }
+
+        .reset-cancel-btn:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+
+        @media (max-width: 900px) {
+            .header-main {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .level-num {
+                font-size: 48px;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .bars-block {
+                min-width: unset;
+            }
+        }
+
+        /* ── NOTES PANEL ── */
+        .header-bottom-row {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 16px;
+            margin-top: 20px;
+            align-items: start;
+        }
+
+        .notes-panel {
+            background: rgba(2, 10, 24, 0.8);
+            border: 1px solid var(--border-cyan);
+            clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 220px;
+        }
+
+        .notes-header {
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border-cyan);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .notes-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 10px;
+            letter-spacing: 3px;
+            color: var(--cyan);
+        }
+
+        .notes-count {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px;
+            color: var(--text-dim);
+        }
+
+        .notes-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 170px;
+        }
+
+        .note-item {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+            padding: 7px 10px;
+            background: rgba(0, 229, 255, 0.04);
+            border: 1px solid rgba(0, 229, 255, 0.1);
+            border-left: 2px solid var(--cyan);
+            clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%);
+            font-size: 12px;
+            color: var(--text-bright);
+            line-height: 1.4;
+            position: relative;
+        }
+
+        .note-time {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 9px;
+            color: var(--text-dim);
+            white-space: nowrap;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+        .note-text {
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .note-del {
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            cursor: pointer;
+            font-size: 12px;
+            padding: 0 2px;
+            line-height: 1;
+            flex-shrink: 0;
+            opacity: 0;
+            transition: opacity 0.2s, color 0.2s;
+        }
+
+        .note-item:hover .note-del {
+            opacity: 1;
+        }
+
+        .note-del:hover {
+            color: var(--red);
+        }
+
+        .notes-empty {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            color: var(--text-dim);
+            text-align: center;
+            padding: 20px 0;
+            letter-spacing: 1px;
+        }
+
+        .notes-input-row {
+            display: flex;
+            gap: 6px;
+            padding: 10px 14px;
+            border-top: 1px solid rgba(0, 229, 255, 0.1);
+        }
+
+        .notes-input {
+            flex: 1;
+            background: rgba(0, 229, 255, 0.05);
+            border: 1px solid var(--border-cyan);
+            color: var(--text-bright);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 13px;
+            padding: 6px 10px;
+            outline: none;
+            clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+            transition: border-color 0.2s;
+        }
+
+        .notes-input::placeholder {
+            color: var(--text-dim);
+        }
+
+        .notes-input:focus {
+            border-color: var(--cyan);
+        }
+
+        .notes-add-btn {
+            padding: 6px 12px;
+            background: var(--cyan-dim);
+            border: 1px solid var(--cyan);
+            color: var(--cyan);
+            cursor: pointer;
+            font-family: 'Orbitron', monospace;
+            font-size: 9px;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+            clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+            white-space: nowrap;
+        }
+
+        .notes-add-btn:hover {
+            background: var(--cyan);
+            color: var(--bg-deep);
+        }
+
+        /* ── RESET BUTTON ── */
+        .reset-btn {
+            padding: 8px 14px;
+            background: rgba(255, 45, 85, 0.1);
+            border: 1px solid var(--red);
+            color: var(--red);
+            cursor: pointer;
+            font-family: 'Orbitron', monospace;
+            font-size: 9px;
+            letter-spacing: 2px;
+            font-weight: 700;
+            transition: all 0.2s;
+            clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+            white-space: nowrap;
+            width: 100%;
+        }
+
+        .reset-btn:hover {
+            background: var(--red);
+            color: #fff;
+            box-shadow: 0 0 16px rgba(255, 45, 85, 0.5);
+        }
+
+        /* ── RESET CONFIRM MODAL ── */
+        .reset-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            z-index: 20000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .reset-modal-overlay.open {
+            display: flex;
+        }
+
+        .reset-modal {
+            background: rgba(4, 16, 36, 0.98);
+            border: 1px solid var(--red);
+            padding: 36px 40px;
+            clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+            box-shadow: 0 0 60px rgba(255, 45, 85, 0.3);
+            text-align: center;
+            max-width: 380px;
+            width: 90%;
+            animation: panelIn 0.2s ease;
+        }
+
+        .reset-modal-icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+        }
+
+        .reset-modal-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 15px;
+            font-weight: 900;
+            color: var(--red);
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+        }
+
+        .reset-modal-body {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            color: var(--text-mid);
+            line-height: 1.7;
+            margin-bottom: 28px;
+        }
+
+        .reset-modal-body span {
+            color: var(--red);
+            font-weight: 700;
+        }
+
+        .reset-modal-btns {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .reset-confirm-btn {
+            padding: 10px 28px;
+            background: var(--red);
+            border: 1px solid var(--red);
+            color: #fff;
+            font-family: 'Orbitron', monospace;
+            font-size: 10px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+            transition: all 0.2s;
+        }
+
+        .reset-confirm-btn:hover {
+            box-shadow: 0 0 20px rgba(255, 45, 85, 0.6);
+        }
+
+        .reset-cancel-btn {
+            padding: 10px 28px;
+            background: transparent;
+            border: 1px solid var(--border-cyan);
+            color: var(--text-mid);
+            font-family: 'Orbitron', monospace;
+            font-size: 10px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+            transition: all 0.2s;
+        }
+
+        .reset-cancel-btn:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+
+        @media (max-width: 900px) {
+            .header-bottom-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Scanning line effect -->
+    <div class="scan-line"></div>
+
+    <!-- System Alert -->
+    <div class="system-alert" id="systemAlert">⬡ QUEST COMPLETED</div>
+
+    <div class="container">
+
+        <!-- ── HEADER: STATUS PANEL ── -->
+        <div class="header">
+            <div class="corner-deco corner-tl"></div>
+            <div class="corner-deco corner-tr"></div>
+            <div class="corner-deco corner-bl"></div>
+            <div class="corner-deco corner-br"></div>
+
+            <div class="status-label">◈ SYSTEM INTERFACE // PLAYER STATUS WINDOW</div>
+
+            <div
+                style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:4px">
+                <div class="datetime-hud">
+                    <div class="datetime-item">📅 <span id="currentDate"></span></div>
+                    <div class="hud-sep">|</div>
+                    <div class="datetime-item">⏱ <span id="currentTime"></span></div>
+                </div>
+                <div id="syncStatus"
+                    style="font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--text-dim);padding:4px 10px;border:1px solid rgba(0,229,255,0.2);background:rgba(0,229,255,0.04)">
+                    ◈ LOADING...</div>
+            </div>
+
+            <div class="header-main">
+                <!-- LEVEL -->
+                <div class="level-block">
+                    <div class="level-num" id="levelDisplay">1</div>
+                    <div class="level-label">LEVEL</div>
+                </div>
+
+                <!-- PLAYER INFO + BARS -->
+                <div>
+                    <div class="player-info" style="margin-bottom:16px">
+                        <div class="player-title">HUNTER // DAILY QUESTER</div>
+                        <div class="player-meta">
+                            <div class="meta-item">NAME: <span>Joe</span></div>
+                            <div class="meta-item">TITLE: <span>Wolf Assassin</span></div>
+                            <div class="meta-item">RANK: <span>E → S</span></div>
+                        </div>
+                    </div>
+                    <div class="bars-block">
+                        <div class="bar-row">
+                            <div class="bar-icon">♥</div>
+                            <div class="bar-label" style="width:58px;font-size:9px">EXERCISE</div>
+                            <div class="bar-track">
+                                <div class="bar-fill hp-fill" id="hpBar" style="width:0%"></div>
+                            </div>
+                            <div class="bar-val" id="hpVal">0 / 100</div>
+                        </div>
+                        <div class="bar-row">
+                            <div class="bar-icon" style="color:#3399ff">◆</div>
+                            <div class="bar-label" style="width:58px;font-size:9px">FOOD</div>
+                            <div class="bar-track">
+                                <div class="bar-fill mp-fill" id="mpBar" style="width:0%"></div>
+                            </div>
+                            <div class="bar-val" id="mpVal">0 / 100</div>
+                        </div>
+                        <div class="bar-row">
+                            <div class="bar-icon" style="color:var(--gold)">★</div>
+                            <div class="bar-label" style="width:58px;font-size:9px">LEARNING</div>
+                            <div class="bar-track">
+                                <div class="bar-fill exp-fill" id="expBar" style="width:0%"></div>
+                            </div>
+                            <div class="bar-val" id="expVal">0 / 100</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RESET + FATIGUE -->
+                <div style="display:flex;flex-direction:column;gap:10px;align-items:center">
+                    <button class="reset-btn" onclick="confirmReset()">⟳ RESET ALL</button>
+                    <div class="fatigue-panel">
+                        <div class="fatigue-icon">☠</div>
+                        <div class="fatigue-label">FATIGUE</div>
+                        <div class="fatigue-val" id="fatigueVal">100</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BOTTOM ROW: STATS + NOTES -->
+            <div class="header-bottom-row">
+                <!-- STATS GRID -->
+                <div class="stats-panel">
+                    <div class="stat-card">
+                        <div class="stat-abbr"><span class="stat-abbr-icon" style="color:var(--red)">✚</span> STR</div>
+                        <div><span class="stat-num" id="statSTR">0</span><span class="stat-bonus" id="bonusSTR"></span>
+                        </div>
+                        <div class="stat-sub">Training</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-abbr"><span class="stat-abbr-icon" style="color:#ff9900">◉</span> NUT</div>
+                        <div><span class="stat-num" id="statNUT">0</span><span class="stat-bonus" id="bonusNUT"></span>
+                        </div>
+                        <div class="stat-sub">Nutrition</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-abbr"><span class="stat-abbr-icon" style="color:var(--cyan)">◆</span> INT</div>
+                        <div><span class="stat-num" id="statINT">0</span><span class="stat-bonus" id="bonusINT"></span>
+                        </div>
+                        <div class="stat-sub">Intel</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-abbr"><span class="stat-abbr-icon" style="color:#9966ff">♦</span> REC</div>
+                        <div><span class="stat-num" id="statREC">0</span><span class="stat-bonus" id="bonusREC"></span>
+                        </div>
+                        <div class="stat-sub">Recreation</div>
+                    </div>
+                    <div class="stat-card" style="background:rgba(255,215,0,0.05); border-color:rgba(255,215,0,0.3)">
+                        <div class="stat-abbr"><span class="stat-abbr-icon" style="color:var(--gold)">⚡</span> PTS</div>
+                        <div><span class="stat-num" id="totalPoints" style="color:var(--gold)">0</span></div>
+                        <div class="stat-sub">Total Points</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-abbr"><span class="stat-abbr-icon" style="color:var(--green)">🔥</span> STK
+                        </div>
+                        <div><span class="stat-num" id="currentStreak" style="color:var(--green)">0</span></div>
+                        <div class="stat-sub">Day Streak</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-abbr"><span class="stat-abbr-icon" style="color:var(--cyan)">◎</span> WKL</div>
+                        <div><span class="stat-num" id="weeklyVal">0</span><span
+                                style="font-family:Orbitron;font-size:14px;color:var(--text-mid)">%</span></div>
+                        <div class="stat-sub">Weekly</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-abbr"><span class="stat-abbr-icon" style="color:var(--green)">◈</span> LVL
+                        </div>
+                        <div><span class="stat-num" id="levelNum" style="color:var(--green)">1</span></div>
+                        <div class="stat-sub">Level</div>
+                    </div>
+                </div>
+
+                <!-- NOTES PANEL -->
+                <div class="notes-panel">
+                    <div class="notes-header">
+                        <div class="notes-title">◈ FIELD NOTES</div>
+                        <div class="notes-count" id="notesCount">0 entries</div>
+                    </div>
+                    <div class="notes-list" id="notesList">
+                        <div class="notes-empty" id="notesEmpty">// no entries logged</div>
+                    </div>
+                    <div class="notes-input-row">
+                        <input class="notes-input" id="noteInput" type="text" placeholder="Log a note..."
+                            maxlength="120" onkeydown="if(event.key==='Enter') addNote()">
+                        <button class="notes-add-btn" onclick="addNote()">+ ADD</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- OVERALL PROGRESS -->
+        <div class="overall-bar-wrap">
+            <div class="overall-label">
+                <div class="overall-title">◈ DAILY QUEST COMPLETION</div>
+                <div class="overall-pct" id="overallPct">0%</div>
+            </div>
+            <div class="overall-track">
+                <div class="overall-fill" id="overallBar" style="width:0%"></div>
+            </div>
+        </div>
+
+        <!-- ── NAVIGATION ── -->
+        <div class="nav-bar">
+            <button class="nav-tab active" onclick="switchTab('overview', this)">◈ OVERVIEW</button>
+            <button class="nav-tab" onclick="switchTab('exercises', this)">⚔ TRAINING</button>
+            <button class="nav-tab" onclick="switchTab('nutrition', this)">◉ NUTRITION</button>
+            <button class="nav-tab" onclick="switchTab('learning', this)">◆ INTEL</button>
+            <button class="nav-tab" onclick="switchTab('entertainment', this)">♦ RECREATION</button>
+            <button class="nav-tab" onclick="switchTab('weekly', this)">★ STATS</button>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+         OVERVIEW SECTION
+    ══════════════════════════════════════════ -->
+        <div id="overview" class="section active">
+            <div class="panel-box">
+                <div class="panel-header">
+                    <div class="panel-title">◈ DAILY SCHEDULE // 24-HOUR OPERATION LOG</div>
+                    <div class="panel-title-line"></div>
+                </div>
+                <table class="schedule-table">
+                    <thead>
+                        <tr>
+                            <th>TIME SLOT</th>
+                            <th>MISSION</th>
+                            <th>DURATION</th>
+                            <th>CATEGORY</th>
+                            <th>EXP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="time-slot">06:00 – 07:00</td>
+                            <td>Morning Workout</td>
+                            <td>60 min</td>
+                            <td>⚔ Fitness</td>
+                            <td style="color:var(--gold)">+50</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">07:00 – 07:30</td>
+                            <td>Breakfast Protocol</td>
+                            <td>30 min</td>
+                            <td>◉ Nutrition</td>
+                            <td style="color:var(--gold)">+20</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">07:30 – 09:00</td>
+                            <td>DSA Learning</td>
+                            <td>90 min</td>
+                            <td>◆ Intel</td>
+                            <td style="color:var(--gold)">+75</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">09:00 – 09:30</td>
+                            <td>Mid-Morning Snack</td>
+                            <td>30 min</td>
+                            <td>◉ Nutrition</td>
+                            <td style="color:var(--gold)">+20</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">09:30 – 11:00</td>
+                            <td>Java Programming</td>
+                            <td>90 min</td>
+                            <td>◆ Intel</td>
+                            <td style="color:var(--gold)">+75</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">11:00 – 12:00</td>
+                            <td>Linux & Bash Scripting</td>
+                            <td>60 min</td>
+                            <td>◆ Intel</td>
+                            <td style="color:var(--gold)">+50</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">12:00 – 13:00</td>
+                            <td>Lunch Break</td>
+                            <td>60 min</td>
+                            <td>◉ Nutrition</td>
+                            <td style="color:var(--gold)">+20</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">13:00 – 14:00</td>
+                            <td>Review & Practice</td>
+                            <td>60 min</td>
+                            <td>◆ Intel</td>
+                            <td style="color:var(--gold)">+50</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">14:00 – 16:00</td>
+                            <td>Gaming Session</td>
+                            <td>120 min</td>
+                            <td>♦ Recreation</td>
+                            <td style="color:var(--gold)">+40</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">16:00 – 17:00</td>
+                            <td>Social Media</td>
+                            <td>60 min</td>
+                            <td>♦ Recreation</td>
+                            <td style="color:var(--gold)">+10</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">17:00 – 17:30</td>
+                            <td>Evening Snack</td>
+                            <td>30 min</td>
+                            <td>◉ Nutrition</td>
+                            <td style="color:var(--gold)">+10</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">17:30 – 18:00</td>
+                            <td>Free Time</td>
+                            <td>30 min</td>
+                            <td>◈ Rest</td>
+                            <td style="color:var(--gold)">+5</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">18:00 – 18:30</td>
+                            <td>Dinner</td>
+                            <td>30 min</td>
+                            <td>◉ Nutrition</td>
+                            <td style="color:var(--gold)">+25</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">18:30 – 20:00</td>
+                            <td>Evening Workout & Yoga</td>
+                            <td>90 min</td>
+                            <td>⚔ Fitness</td>
+                            <td style="color:var(--gold)">+60</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">20:00 – 21:00</td>
+                            <td>Wind Down / Reading</td>
+                            <td>60 min</td>
+                            <td>◈ Rest</td>
+                            <td style="color:var(--gold)">+20</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">21:00 – 22:00</td>
+                            <td>Pre-Sleep Routine</td>
+                            <td>60 min</td>
+                            <td>◈ Rest</td>
+                            <td style="color:var(--gold)">+15</td>
+                        </tr>
+                        <tr>
+                            <td class="time-slot">22:00 – 06:00</td>
+                            <td>Sleep (Recovery)</td>
+                            <td>8 hrs</td>
+                            <td>◈ Rest</td>
+                            <td style="color:var(--gold)">+50</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+         EXERCISES SECTION
+    ══════════════════════════════════════════ -->
+        <div id="exercises" class="section">
+            <div class="week-nav">
+                <button class="day-btn active" onclick="switchDay(this)">MON</button>
+                <button class="day-btn" onclick="switchDay(this)">TUE</button>
+                <button class="day-btn" onclick="switchDay(this)">WED</button>
+                <button class="day-btn" onclick="switchDay(this)">THU</button>
+                <button class="day-btn" onclick="switchDay(this)">FRI</button>
+                <button class="day-btn" onclick="switchDay(this)">SAT</button>
+                <button class="day-btn" onclick="switchDay(this)">SUN</button>
+            </div>
+
+            <div class="category">
+                <div class="category-header">
+                    <div class="category-title">◈ MORNING WARM-UP & STRETCHING</div>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="category-time">06:00 – 07:00</div>
+                        <button class="mark-all-btn" onclick="markAll(event,'morning')">✓ MARK ALL</button>
+                    </div>
+                </div>
+                <div id="morning" class="task-list" data-category="training">
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Stretching (Upper Body)</div>
+                            <div class="task-detail">Shoulders, arms, neck – 10 reps each • 5 minutes</div>
+                            <div class="task-badge">+10 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Stretching (Lower Body)</div>
+                            <div class="task-detail">Hamstrings, glutes, calves – 10 reps each • 5 minutes</div>
+                            <div class="task-badge">+10 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Jumping Jacks</div>
+                            <div class="task-detail">30 reps for cardio warm-up • 5 minutes</div>
+                            <div class="task-badge">+15 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Light Cardio (Jogging in Place)</div>
+                            <div class="task-detail">2 minutes moderate pace • Heart rate up</div>
+                            <div class="task-badge">+15 EXP</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category">
+                <div class="category-header">
+                    <div class="category-title">⚔ STRENGTH TRAINING</div>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="category-time">06:15 – 06:50</div>
+                        <button class="mark-all-btn" onclick="markAll(event,'strength')">✓ MARK ALL</button>
+                    </div>
+                </div>
+                <div id="strength" class="task-list" data-category="training">
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Push-ups</div>
+                            <div class="task-detail">3 sets × 15 reps • Chest, shoulders, triceps • Rest 60s between
+                                sets</div>
+                            <div class="task-badge">+20 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Squats</div>
+                            <div class="task-detail">3 sets × 20 reps • Legs & glutes • Proper form</div>
+                            <div class="task-badge">+20 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Plank Hold</div>
+                            <div class="task-detail">3 sets × 45 seconds • Core strength • Keep body straight</div>
+                            <div class="task-badge">+15 EXP</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category">
+                <div class="category-header">
+                    <div class="category-title">◈ EVENING WORKOUT & YOGA</div>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="category-time">18:30 – 20:00</div>
+                        <button class="mark-all-btn" onclick="markAll(event,'evening')">✓ MARK ALL</button>
+                    </div>
+                </div>
+                <div id="evening" class="task-list" data-category="training">
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Running / Jogging</div>
+                            <div class="task-detail">2–3 km at steady pace • Outdoor or treadmill • 20 minutes</div>
+                            <div class="task-badge">+30 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Yoga / Stretching</div>
+                            <div class="task-detail">20 minutes full body stretch & flexibility • Calm breathing</div>
+                            <div class="task-badge">+20 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Cool Down</div>
+                            <div class="task-detail">Light stretching & breathing exercises • 5 minutes</div>
+                            <div class="task-badge">+10 EXP</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-box">
+                <div class="panel-header">
+                    <div class="panel-title">◈ FITNESS RESOURCES</div>
+                    <div class="panel-title-line"></div>
+                </div>
+                <div class="resources-inner">
+                    <div class="res-group">
+                        <div class="res-group-title">PLATFORMS & APPS</div>
+                        <div class="res-links">
+                            <a href="https://www.youtube.com/results?search_query=home+workout" target="_blank"
+                                class="res-btn">YouTube Workouts</a>
+                            <a href="https://www.fitbod.app" target="_blank" class="res-btn">Fitbod</a>
+                            <a href="https://www.adidas.com/us/workout" target="_blank" class="res-btn">Adidas
+                                Training</a>
+                            <a href="https://www.strava.com" target="_blank" class="res-btn">Strava</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+         NUTRITION SECTION
+    ══════════════════════════════════════════ -->
+        <div id="nutrition" class="section">
+            <div class="category">
+                <div class="category-header">
+                    <div class="category-title">◉ BREAKFAST PROTOCOL</div>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="category-time">07:00 – 07:30</div>
+                        <button class="mark-all-btn" onclick="markAll(event,'breakfast')">✓ MARK ALL</button>
+                    </div>
+                </div>
+                <div id="breakfast" class="task-list" data-category="nutrition">
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Oatmeal with Berries</div>
+                            <div class="task-detail">1 cup oats + mixed berries + 1 tbsp honey • 350 cal • High fiber
+                            </div>
+                            <div class="task-badge">+20 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Green Tea / Black Coffee</div>
+                            <div class="task-detail">No sugar, no cream • Metabolism boost • 200ml warm drink</div>
+                            <div class="task-badge">+10 EXP</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category">
+                <div class="category-header">
+                    <div class="category-title">◉ MID-MORNING SNACK</div>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="category-time">09:00 – 09:30</div>
+                        <button class="mark-all-btn" onclick="markAll(event,'snack1')">✓ MARK ALL</button>
+                    </div>
+                </div>
+                <div id="snack1" class="task-list" data-category="nutrition">
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Apple with Almonds</div>
+                            <div class="task-detail">1 medium apple + 25g almonds • 150 cal • Energy boost</div>
+                            <div class="task-badge">+15 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Water Intake</div>
+                            <div class="task-detail">500ml water • Stay hydrated • Improve focus</div>
+                            <div class="task-badge">+10 EXP</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category">
+                <div class="category-header">
+                    <div class="category-title">◉ LUNCH MISSION</div>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="category-time">12:00 – 13:00</div>
+                        <button class="mark-all-btn" onclick="markAll(event,'lunch')">✓ MARK ALL</button>
+                    </div>
+                </div>
+                <div id="lunch" class="task-list" data-category="nutrition">
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Grilled Chicken with Brown Rice</div>
+                            <div class="task-detail">150g chicken breast + 1 cup brown rice • 450 cal • Protein & carbs
+                            </div>
+                            <div class="task-badge">+25 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Mixed Green Salad</div>
+                            <div class="task-detail">Spinach, tomato, cucumber, olive oil • Vitamins & minerals</div>
+                            <div class="task-badge">+15 EXP</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category">
+                <div class="category-header">
+                    <div class="category-title">◉ EVENING SNACK</div>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="category-time">17:00 – 17:30</div>
+                        <button class="mark-all-btn" onclick="markAll(event,'snack2')">✓ MARK ALL</button>
+                    </div>
+                </div>
+                <div id="snack2" class="task-list" data-category="nutrition">
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Greek Yogurt with Granola</div>
+                            <div class="task-detail">200g yogurt + 2 tbsp granola • 200 cal • Probiotics & protein</div>
+                            <div class="task-badge">+15 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Banana</div>
+                            <div class="task-detail">1 medium banana • Natural energy • Pre-workout fuel</div>
+                            <div class="task-badge">+10 EXP</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category">
+                <div class="category-header">
+                    <div class="category-title">◉ DINNER PROTOCOL</div>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="category-time">18:00 – 18:30</div>
+                        <button class="mark-all-btn" onclick="markAll(event,'dinner')">✓ MARK ALL</button>
+                    </div>
+                </div>
+                <div id="dinner" class="task-list" data-category="nutrition">
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Salmon with Vegetables</div>
+                            <div class="task-detail">150g salmon + mixed vegetables • 400 cal • Omega-3 rich</div>
+                            <div class="task-badge">+30 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Herbal Tea</div>
+                            <div class="task-detail">Chamomile or green tea • Relaxation before sleep</div>
+                            <div class="task-badge">+10 EXP</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+         LEARNING / INTEL SECTION
+    ══════════════════════════════════════════ -->
+        <div id="learning" class="section">
+            <div class="category">
+                <div class="category-header">
+                    <div class="category-title">◆ DSA MASTERY TRAINING</div>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="category-time">07:30 – 09:00</div>
+                        <button class="mark-all-btn" onclick="markAll(event,'dsa')">✓ MARK ALL</button>
+                    </div>
+                </div>
+                <div id="dsa" class="task-list" data-category="intel">
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Watch DSA Tutorial</div>
+                            <div class="task-detail">Topic: Arrays / Linked Lists / Trees • 30 minutes video study</div>
+                            <div class="task-badge">+25 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">LeetCode Problems</div>
+                            <div class="task-detail">Solve 2–3 problems • Easy to medium • Track solutions</div>
+                            <div class="task-badge">+30 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Algorithm Notes Review</div>
+                            <div class="task-detail">Revise previous concepts • Flashcards • 20 minutes</div>
+                            <div class="task-badge">+20 EXP</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category">
+                <div class="category-header">
+                    <div class="category-title">◆ JAVA PROGRAMMING</div>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="category-time">09:30 – 11:00</div>
+                        <button class="mark-all-btn" onclick="markAll(event,'java')">✓ MARK ALL</button>
+                    </div>
+                </div>
+                <div id="java" class="task-list" data-category="intel">
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Java Concepts Study</div>
+                            <div class="task-detail">OOP, Collections, Generics • Reference: Java docs • 45 minutes
+                            </div>
+                            <div class="task-badge">+25 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Java Coding Practice</div>
+                            <div class="task-detail">Build small programs • Practice with IDE • 45 minutes</div>
+                            <div class="task-badge">+25 EXP</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category">
+                <div class="category-header">
+                    <div class="category-title">◆ LINUX & BASH OPERATIONS</div>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="category-time">11:00 – 12:00</div>
+                        <button class="mark-all-btn" onclick="markAll(event,'linux')">✓ MARK ALL</button>
+                    </div>
+                </div>
+                <div id="linux" class="task-list" data-category="intel">
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Linux Commands Practice</div>
+                            <div class="task-detail">File system, permissions, process management • Terminal practice
+                            </div>
+                            <div class="task-badge">+25 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Bash Script Writing</div>
+                            <div class="task-detail">Automate a daily task • Variables, loops, conditionals</div>
+                            <div class="task-badge">+25 EXP</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-box">
+                <div class="panel-header">
+                    <div class="panel-title">◆ INTEL RESOURCES</div>
+                    <div class="panel-title-line"></div>
+                </div>
+                <div class="resources-inner">
+                    <div class="res-group">
+                        <div class="res-group-title">DSA RESOURCES</div>
+                        <div class="res-links">
+                            <a href="https://leetcode.com" target="_blank" class="res-btn">LeetCode</a>
+                            <a href="https://www.geeksforgeeks.org" target="_blank" class="res-btn">GeeksForGeeks</a>
+                            <a href="https://visualgo.net" target="_blank" class="res-btn">VisuAlgo</a>
+                        </div>
+                    </div>
+                    <div class="res-group">
+                        <div class="res-group-title">JAVA RESOURCES</div>
+                        <div class="res-links">
+                            <a href="https://docs.oracle.com/javase/tutorial/" target="_blank" class="res-btn">Oracle
+                                Tutorials</a>
+                            <a href="https://www.baeldung.com" target="_blank" class="res-btn">Baeldung</a>
+                            <a href="https://www.codecademy.com/learn/learn-java" target="_blank"
+                                class="res-btn">Codecademy</a>
+                        </div>
+                    </div>
+                    <div class="res-group">
+                        <div class="res-group-title">LINUX RESOURCES</div>
+                        <div class="res-links">
+                            <a href="https://linux.die.net/" target="_blank" class="res-btn">Linux Man Pages</a>
+                            <a href="https://www.cyberciti.biz/" target="_blank" class="res-btn">Cyberciti</a>
+                            <a href="https://www.udacity.com/course/linux-command-line-basics--ud595" target="_blank"
+                                class="res-btn">Udacity Linux</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+         ENTERTAINMENT SECTION
+    ══════════════════════════════════════════ -->
+        <div id="entertainment" class="section">
+            <div class="category">
+                <div class="category-header">
+                    <div class="category-title">♦ GAMING SESSION</div>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="category-time">14:00 – 16:00</div>
+                        <button class="mark-all-btn" onclick="markAll(event,'gaming')">✓ MARK ALL</button>
+                    </div>
+                </div>
+                <div id="gaming" class="task-list" data-category="recreation">
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Gaming Session Part 1</div>
+                            <div class="task-detail">Play favourite games • Track time • 1 hour</div>
+                            <div class="task-badge">+20 EXP</div>
+                        </div>
+                    </div>
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Gaming Session Part 2</div>
+                            <div class="task-detail">Continue gaming • Stay within 2-hour limit • 1 hour</div>
+                            <div class="task-badge">+20 EXP</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category">
+                <div class="category-header">
+                    <div class="category-title">♦ SOCIAL MEDIA RECON</div>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="category-time">16:00 – 17:00</div>
+                        <button class="mark-all-btn" onclick="markAll(event,'social')">✓ MARK ALL</button>
+                    </div>
+                </div>
+                <div id="social" class="task-list" data-category="recreation">
+                    <div class="task-item" onclick="toggleTask(this)">
+                        <div class="checkbox-wrapper"><input type="checkbox"
+                                onclick="event.stopPropagation();handleCheckboxClick(this)"></div>
+                        <div class="task-content">
+                            <div class="task-name">Instagram / Social Media</div>
+                            <div class="task-detail">Feeds, messages, content browse • 1 hour maximum</div>
+                            <div class="task-badge">+10 EXP</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-box">
+                <div class="panel-header">
+                    <div class="panel-title">♦ GAMING PLATFORMS</div>
+                    <div class="panel-title-line"></div>
+                </div>
+                <div class="resources-inner">
+                    <div class="res-group">
+                        <div class="res-links">
+                            <a href="https://www.steam.com" target="_blank" class="res-btn">Steam</a>
+                            <a href="https://www.epicgames.com" target="_blank" class="res-btn">Epic Games</a>
+                            <a href="https://www.playstation.com" target="_blank" class="res-btn">PlayStation</a>
+                            <a href="https://www.xbox.com" target="_blank" class="res-btn">Xbox Live</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+         WEEKLY STATS SECTION
+    ══════════════════════════════════════════ -->
+        <div id="weekly" class="section">
+            <div class="charts-grid">
+                <div class="chart-box">
+                    <div
+                        style="font-family:Orbitron,monospace;font-size:11px;letter-spacing:3px;color:var(--cyan);margin-bottom:16px">
+                        ◈ WEEKLY COMPLETION RATE</div>
+                    <canvas id="weeklyChart"></canvas>
+                </div>
+                <div class="chart-box">
+                    <div
+                        style="font-family:Orbitron,monospace;font-size:11px;letter-spacing:3px;color:var(--cyan);margin-bottom:16px">
+                        ◈ CATEGORY DISTRIBUTION</div>
+                    <canvas id="timeChart"></canvas>
+                </div>
+            </div>
+
+            <div class="panel-box">
+                <div class="panel-header">
+                    <div class="panel-title">★ SKILL PROGRESSION</div>
+                    <div class="panel-title-line"></div>
+                </div>
+                <div class="weekly-stat-list">
+                    <div class="prog-row">
+                        <div class="prog-name">⚔ Training</div>
+                        <div class="prog-track">
+                            <div class="prog-fill" id="progSTR" style="width:0%">0%</div>
+                        </div>
+                        <div class="prog-pct" id="pctSTR">0%</div>
+                    </div>
+                    <div class="prog-row">
+                        <div class="prog-name">◉ Nutrition</div>
+                        <div class="prog-track">
+                            <div class="prog-fill" id="progNUT" style="width:0%">0%</div>
+                        </div>
+                        <div class="prog-pct" id="pctNUT">0%</div>
+                    </div>
+                    <div class="prog-row">
+                        <div class="prog-name">◆ Intel</div>
+                        <div class="prog-track">
+                            <div class="prog-fill" id="progINT" style="width:0%">0%</div>
+                        </div>
+                        <div class="prog-pct" id="pctINT">0%</div>
+                    </div>
+                    <div class="prog-row">
+                        <div class="prog-name">♦ Recreation</div>
+                        <div class="prog-track">
+                            <div class="prog-fill" id="progREC" style="width:0%">0%</div>
+                        </div>
+                        <div class="prog-pct" id="pctREC">0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Achievements -->
+            <div class="panel-box">
+                <div class="panel-header">
+                    <div class="panel-title">★ THIS WEEK'S ACHIEVEMENTS</div>
+                    <div class="panel-title-line"></div>
+                </div>
+                <div class="achieve-grid">
+                    <div class="achieve-card green">
+                        <div class="achieve-icon">🔥</div>
+                        <div class="achieve-name">FIRE STREAK</div>
+                        <div class="achieve-desc" id="achStreak">0 days completed in a row</div>
+                    </div>
+                    <div class="achieve-card blue">
+                        <div class="achieve-icon">⭐</div>
+                        <div class="achieve-name">PERFECT DAYS</div>
+                        <div class="achieve-desc" id="achPerfect">0 days with 100% completion</div>
+                    </div>
+                    <div class="achieve-card gold">
+                        <div class="achieve-icon">🏅</div>
+                        <div class="achieve-name">WEEK POINTS</div>
+                        <div class="achieve-desc" id="achPoints">0 points earned this week</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RESET CONFIRM MODAL -->
+        <div class="reset-modal-overlay" id="resetModalOverlay">
+            <div class="reset-modal">
+                <div class="reset-modal-icon">⚠</div>
+                <div class="reset-modal-title">SYSTEM RESET</div>
+                <div class="reset-modal-body">
+                    This will permanently erase<br>
+                    <span>ALL progress, stats, level,<br>streaks, notes & history.</span><br><br>
+                    This action cannot be undone.
+                </div>
+                <div class="reset-modal-btns">
+                    <button class="reset-confirm-btn" onclick="executeReset()">CONFIRM RESET</button>
+                    <button class="reset-cancel-btn" onclick="closeResetModal()">CANCEL</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="footer">
+            <p>◈ SYSTEM INTERFACE v2.0 // STAY FOCUSED. STAY CONSISTENT. LEVEL UP. ◈</p>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════
+        //  SYSTEM CORE — persistent tracking engine
+        // ═══════════════════════════════════════════════════
+
+        const STORAGE_KEY = 'sys_tracker_v2';
+        const DAY_MS = 86400000;
+        const WEEK_DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+        // Return today's date string  "YYYY-MM-DD"
+        function today() {
+            const d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        // Monday of the current week as "YYYY-MM-DD"
+        function weekStart() {
+            const d = new Date();
+            const day = d.getDay(); // 0=Sun
+            const diff = (day === 0) ? -6 : 1 - day;
+            d.setDate(d.getDate() + diff);
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        // ═══════════════════════════════════════════════════
+        //  FIREBASE CLOUD SYNC ENGINE
+        //  Syncs data across ALL devices in real time
+        // ═══════════════════════════════════════════════════
+
+        // !! PASTE YOUR FIREBASE CONFIG HERE !!
+        const FIREBASE_CONFIG = {
+            apiKey: "PASTE_API_KEY_HERE",
+            authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
+            databaseURL: "https://PASTE_PROJECT_ID-default-rtdb.firebaseio.com",
+            projectId: "PASTE_PROJECT_ID"
+        };
+
+        let _db = null;
+        let _firebaseReady = false;
+        let _localCache = null;
+        let _saveTimer = null;
+
+        function setSyncStatus(status, msg) {
+            const el = document.getElementById('syncStatus');
+            if (!el) return;
+            const map = {
+                loading: { text: '⟳ CONNECTING...', color: 'var(--gold)' },
+                ready: { text: '◈ CLOUD SYNC ACTIVE', color: 'var(--green)' },
+                saving: { text: '⟳ SYNCING...', color: 'var(--gold)' },
+                saved: { text: '✓ SYNCED', color: 'var(--green)' },
+                local: { text: '⚠ LOCAL ONLY', color: 'var(--red)' },
+                error: { text: '✕ ' + (msg || 'SYNC ERROR'), color: 'var(--red)' }
+            };
+            const s = map[status] || map.local;
+            el.textContent = s.text;
+            el.style.color = s.color;
+        }
+
+        function loadScript(src) {
+            return new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = src;
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+        }
+
+        async function initFirebase() {
+            setSyncStatus('loading');
+            try {
+                if (FIREBASE_CONFIG.apiKey === 'PASTE_API_KEY_HERE') {
+                    setSyncStatus('local');
+                    return false;
+                }
+                await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js');
+                await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js');
+                firebase.initializeApp(FIREBASE_CONFIG);
+                _db = firebase.database();
+                _firebaseReady = true;
+                setSyncStatus('ready');
+                return true;
+            } catch (e) {
+                console.error('Firebase init error:', e);
+                setSyncStatus('error', 'FIREBASE FAILED');
+                return false;
+            }
+        }
+
+        async function cloudLoad() {
+            try { _localCache = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { _localCache = {}; }
+            if (!_firebaseReady) return _localCache;
+            try {
+                const snap = await _db.ref('tracker').once('value');
+                const cloudData = snap.val() || {};
+                const merged = Object.assign({}, _localCache, cloudData);
+                if (_localCache.checks) merged.checks = _localCache.checks;
+                _localCache = merged;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+                return merged;
+            } catch (e) {
+                setSyncStatus('error', 'LOAD FAILED');
+                return _localCache;
+            }
+        }
+
+        function loadData() {
+            if (_localCache !== null) return _localCache;
+            try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { return {}; }
+        }
+
+        function saveData(obj) {
+            _localCache = obj;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+            if (!_firebaseReady) return;
+            clearTimeout(_saveTimer);
+            setSyncStatus('saving');
+            _saveTimer = setTimeout(async () => {
+                try {
+                    await _db.ref('tracker').set(obj);
+                    setSyncStatus('saved');
+                    setTimeout(() => setSyncStatus('ready'), 2000);
+                } catch (e) {
+                    setSyncStatus('error', 'SAVE FAILED');
+                }
+            }, 1000);
+        }
+
+        // ── CHECKBOX STATE PERSISTENCE ──
+        // Key = listId__index (no date, so survives refresh on same day)
+        // Daily reset: at midnight/new day, checks are cleared automatically via checkDailyReset
+        function getCheckboxId(cb) {
+            const list = cb.closest('.task-list');
+            const listId = list ? list.id : 'unknown';
+            const idx = Array.from(list.querySelectorAll('input[type="checkbox"]')).indexOf(cb);
+            return listId + '__' + idx;
+        }
+
+        function saveCheckbox(cb) {
+            const data = loadData();
+            if (!data.checks) data.checks = {};
+            data.checks[getCheckboxId(cb)] = cb.checked;
+            saveData(data);
+        }
+
+        function restoreCheckboxes() {
+            const data = loadData();
+            if (!data.checks) return;
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                const id = getCheckboxId(cb);
+                if (data.checks[id] === true) {
+                    cb.checked = true;
+                    cb.closest('.task-item').classList.add('completed');
+                }
+            });
+        }
+
+        // ── DAILY RESET: clear checkboxes each new calendar day ──
+        function checkDailyReset() {
+            const data = loadData();
+            const td = today();
+            if (data.lastDay && data.lastDay !== td) {
+                // New day — wipe checkbox states, keep all stats/history
+                data.checks = {};
+            }
+            data.lastDay = td;
+            saveData(data);
+        }
+
+        // ── CATEGORY COMPLETION % ──
+        function getCategoryPct(category) {
+            const lists = document.querySelectorAll('.task-list[data-category="' + category + '"]');
+            let total = 0, done = 0;
+            lists.forEach(list => {
+                const cbs = list.querySelectorAll('input[type="checkbox"]');
+                total += cbs.length;
+                done += list.querySelectorAll('input[type="checkbox"]:checked').length;
+            });
+            return total > 0 ? Math.round((done / total) * 100) : 0;
+        }
+
+        // ── SAVE TODAY'S DAILY RECORD ──
+        function saveDailyRecord(totalPct, catPcts) {
+            const data = loadData();
+            const ws = weekStart();
+            if (!data.weeks) data.weeks = {};
+            if (!data.weeks[ws]) data.weeks[ws] = {};
+            data.weeks[ws][today()] = {
+                pct: totalPct,
+                training: catPcts.training,
+                nutrition: catPcts.nutrition,
+                intel: catPcts.intel,
+                recreation: catPcts.recreation,
+                points: Math.round(totalPct * 10)   // 10 pts per 1%
+            };
+
+            // Stats: +1 to each category stat if fully completed today
+            if (!data.stats) data.stats = { training: 0, nutrition: 0, intel: 0, recreation: 0 };
+            // Stats bonuses are added once per day at 100% for that category
+            const todayKey = 'bonusGiven_' + today();
+            if (!data[todayKey]) data[todayKey] = {};
+            ['training', 'nutrition', 'intel', 'recreation'].forEach(cat => {
+                if (catPcts[cat] === 100 && !data[todayKey][cat]) {
+                    data.stats[cat] = (data.stats[cat] || 0) + 1;
+                    data[todayKey][cat] = true;
+                }
+            });
+
+            saveData(data);
+        }
+
+        // ── STREAK ──
+        function calcStreak() {
+            const data = loadData();
+            if (!data.weeks) return 0;
+            let streak = 0;
+            let check = new Date();
+            for (let i = 0; i < 30; i++) {
+                const ds = check.getFullYear() + '-' + String(check.getMonth() + 1).padStart(2, '0') + '-' + String(check.getDate()).padStart(2, '0');
+                const ws = weekStart();
+                // find which week this date belongs to
+                let found = false;
+                Object.values(data.weeks).forEach(week => {
+                    if (week[ds] && week[ds].pct >= 80) found = true;
+                });
+                if (found) { streak++; }
+                else if (ds !== today()) break;
+                check.setDate(check.getDate() - 1);
+            }
+            return streak;
+        }
+
+        // ── WEEKLY AGGREGATES ──
+        function getWeeklyData() {
+            const data = loadData();
+            const ws = weekStart();
+            const week = (data.weeks && data.weeks[ws]) ? data.weeks[ws] : {};
+
+            // Build 7-day array Mon–Sun
+            const days = [];
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(ws);
+                d.setDate(d.getDate() + i);
+                const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                days.push(week[ds] ? week[ds].pct : 0);
+            }
+
+            const dayRecords = Object.values(week);
+            const totalPts = dayRecords.reduce((s, r) => s + (r.points || 0), 0);
+            const perfectDays = dayRecords.filter(r => r.pct >= 100).length;
+            const avgPct = dayRecords.length ? Math.round(dayRecords.reduce((s, r) => s + (r.pct || 0), 0) / dayRecords.length) : 0;
+
+            // Per-category weekly avg
+            const catAvg = {};
+            ['training', 'nutrition', 'intel', 'recreation'].forEach(cat => {
+                const vals = dayRecords.map(r => r[cat] || 0);
+                catAvg[cat] = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+            });
+
+            return { days, totalPts, perfectDays, avgPct, catAvg };
+        }
+
+        // ── MAIN PROGRESS UPDATE ──
+        function updateProgress() {
+            const allCBs = document.querySelectorAll('input[type="checkbox"]');
+            const checkedCBs = document.querySelectorAll('input[type="checkbox"]:checked');
+            const total = allCBs.length;
+            const done = checkedCBs.length;
+            const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+            // Category percentages
+            const catPcts = {
+                training: getCategoryPct('training'),
+                nutrition: getCategoryPct('nutrition'),
+                intel: getCategoryPct('intel'),
+                recreation: getCategoryPct('recreation')
+            };
+
+            // ── OVERALL BAR ──
+            document.getElementById('overallPct').textContent = pct + '%';
+            document.getElementById('overallBar').style.width = pct + '%';
+
+            // ── HP / FOOD / LEARNING BARS ──
+            const exPct = catPcts.training;
+            const fdPct = catPcts.nutrition;
+            const lnPct = catPcts.intel;
+
+            document.getElementById('hpBar').style.width = exPct + '%';
+            document.getElementById('mpBar').style.width = fdPct + '%';
+            document.getElementById('expBar').style.width = lnPct + '%';
+
+            document.getElementById('hpVal').textContent = exPct + ' / 100';
+            document.getElementById('mpVal').textContent = fdPct + ' / 100';
+            document.getElementById('expVal').textContent = lnPct + ' / 100';
+
+            // ── FATIGUE: decreases as tasks done (starts 100, goes to 0) ──
+            const fatigue = Math.max(0, 100 - pct);
+            document.getElementById('fatigueVal').textContent = fatigue;
+
+            // ── STATS from localStorage (persistent points) ──
+            const data = loadData();
+            const stats = data.stats || { training: 0, nutrition: 0, intel: 0, recreation: 0 };
+
+            // Pending bonus this session (not yet saved): if cat = 100% add +1 visually
+            const todayKey = 'bonusGiven_' + today();
+            const given = data[todayKey] || {};
+
+            function statDisplay(cat, el, bonusEl) {
+                const base = stats[cat] || 0;
+                const pending = (catPcts[cat] === 100 && !given[cat]) ? 1 : 0;
+                document.getElementById(el).textContent = base + pending;
+                document.getElementById(bonusEl).textContent = (pending > 0) ? '(+1)' : '';
+            }
+            statDisplay('training', 'statSTR', 'bonusSTR');
+            statDisplay('nutrition', 'statNUT', 'bonusNUT');
+            statDisplay('intel', 'statINT', 'bonusINT');
+            statDisplay('recreation', 'statREC', 'bonusREC');
+
+            // ── LEVEL = every 4 stat points across all categories ──
+            const totalStats = ['training', 'nutrition', 'intel', 'recreation'].reduce((s, c) => s + (stats[c] || 0), 0);
+            const lvl = Math.floor(totalStats / 4) + 1;
+            document.getElementById('levelNum').textContent = lvl;
+            document.getElementById('levelDisplay').textContent = lvl;
+
+            // ── TOTAL POINTS (weekly) ──
+            const wData = getWeeklyData();
+            const todayPts = Math.round(pct * 10);
+            document.getElementById('totalPoints').textContent = wData.totalPts + todayPts;
+
+            // ── STREAK ──
+            document.getElementById('currentStreak').textContent = calcStreak();
+
+            // ── WEEKLY % ──
+            const wAvg = wData.avgPct ? Math.round((wData.avgPct + pct) / 2) : pct;
+            document.getElementById('weeklyVal').textContent = wAvg;
+
+            // ── SAVE DAILY RECORD ──
+            saveDailyRecord(pct, catPcts);
+
+            // ── UPDATE WEEKLY STATS TAB (skill progression bars) ──
+            updateWeeklyUI(wData, catPcts);
+        }
+
+        function updateWeeklyUI(wData, catPcts) {
+            // Skill progression = weekly avg per category
+            const cats = [
+                { key: 'training', prog: 'progSTR', pct: 'pctSTR' },
+                { key: 'nutrition', prog: 'progNUT', pct: 'pctNUT' },
+                { key: 'intel', prog: 'progINT', pct: 'pctINT' },
+                { key: 'recreation', prog: 'progREC', pct: 'pctREC' }
+            ];
+            cats.forEach(c => {
+                const val = wData.catAvg[c.key] || 0;
+                const el = document.getElementById(c.prog);
+                const pe = document.getElementById(c.pct);
+                if (el) { el.style.width = val + '%'; el.textContent = val + '%'; }
+                if (pe) pe.textContent = val + '%';
+            });
+
+            // Achievements
+            const streak = calcStreak();
+            const achS = document.getElementById('achStreak');
+            const achP = document.getElementById('achPerfect');
+            const achPts = document.getElementById('achPoints');
+            if (achS) achS.textContent = streak + ' days completed in a row';
+            if (achP) achP.textContent = wData.perfectDays + ' days with 100% completion';
+            if (achPts) achPts.textContent = wData.totalPts + ' points earned this week';
+        }
+
+        // ── CHARTS ──
+        let weeklyChartInst = null;
+        let timeChartInst = null;
+
+        function initCharts() {
+            const wData = getWeeklyData();
+            const wCtx = document.getElementById('weeklyChart');
+            if (wCtx && !wCtx._chartInitialized) {
+                wCtx._chartInitialized = true;
+                weeklyChartInst = new Chart(wCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
+                        datasets: [{
+                            label: 'Completion %',
+                            data: wData.days,
+                            backgroundColor: wData.days.map(v => v >= 100 ? 'rgba(57,255,20,0.4)' : v >= 80 ? 'rgba(0,229,255,0.35)' : 'rgba(0,100,180,0.25)'),
+                            borderColor: wData.days.map(v => v >= 100 ? 'rgba(57,255,20,0.9)' : 'rgba(0,229,255,0.8)'),
+                            borderWidth: 1,
+                            borderRadius: 2,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { labels: { color: '#7ab8d4', font: { family: 'Orbitron', size: 10 } } } },
+                        scales: {
+                            y: { beginAtZero: true, max: 100, ticks: { color: '#3a6480', font: { family: 'Share Tech Mono', size: 10 } }, grid: { color: 'rgba(0,229,255,0.05)' } },
+                            x: { ticks: { color: '#3a6480', font: { family: 'Orbitron', size: 9 } }, grid: { color: 'rgba(0,229,255,0.05)' } }
+                        }
+                    }
+                });
+            } else if (weeklyChartInst) {
+                weeklyChartInst.data.datasets[0].data = wData.days;
+                weeklyChartInst.update();
+            }
+
+            const tCtx = document.getElementById('timeChart');
+            if (tCtx && !tCtx._chartInitialized) {
+                tCtx._chartInitialized = true;
+                const catAvg = wData.catAvg;
+                timeChartInst = new Chart(tCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Training', 'Nutrition', 'Intel', 'Recreation'],
+                        datasets: [{
+                            data: [catAvg.training || 0, catAvg.nutrition || 0, catAvg.intel || 0, catAvg.recreation || 0],
+                            backgroundColor: ['rgba(255,45,85,0.5)', 'rgba(255,153,0,0.5)', 'rgba(0,229,255,0.5)', 'rgba(153,102,255,0.5)'],
+                            borderColor: ['rgba(255,45,85,1)', 'rgba(255,153,0,1)', 'rgba(0,229,255,1)', 'rgba(153,102,255,1)'],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { color: '#7ab8d4', font: { family: 'Orbitron', size: 9 }, padding: 12 } },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (ctx) {
+                                        return ctx.label + ': ' + ctx.parsed + '%';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            } else if (timeChartInst) {
+                const catAvg = wData.catAvg;
+                timeChartInst.data.datasets[0].data = [catAvg.training || 0, catAvg.nutrition || 0, catAvg.intel || 0, catAvg.recreation || 0];
+                timeChartInst.update();
+            }
+        }
+
+        // ── TAB SWITCHING ──
+        function switchTab(tabName, btn) {
+            document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            if (tabName === 'weekly') {
+                // Allow chart data refresh on every tab visit
+                const tc = document.getElementById('timeChart');
+                if (tc) tc._chartInitialized = false;
+                if (timeChartInst) { timeChartInst.destroy(); timeChartInst = null; }
+                setTimeout(initCharts, 100);
+            }
+            window.scrollTo(0, 0);
+        }
+
+        function switchDay(btn) {
+            document.querySelectorAll('.day-btn').forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        // ── CHECKBOX DIRECT CLICK (inline onclick on <input>) ──
+        function handleCheckboxClick(cb) {
+            window._cbClickGuard = true;
+            const item = cb.closest('.task-item');
+            item.classList.toggle('completed', cb.checked);
+            saveCheckbox(cb);
+            updateProgress();
+            if (cb.checked) showAlert('⬡ QUEST OBJECTIVE COMPLETED');
+            setTimeout(() => { window._cbClickGuard = false; }, 0);
+        }
+
+        // ── TASK ROW CLICK ──
+        function toggleTask(element) {
+            if (window._cbClickGuard) return;
+            const cb = element.querySelector('input[type="checkbox"]');
+            cb.checked = !cb.checked;
+            element.classList.toggle('completed', cb.checked);
+            saveCheckbox(cb);
+            updateProgress();
+            if (cb.checked) showAlert('⬡ QUEST OBJECTIVE COMPLETED');
+        }
+
+        function showAlert(msg) {
+            const el = document.getElementById('systemAlert');
+            el.textContent = msg;
+            el.style.display = 'block';
+            clearTimeout(el._timer);
+            el._timer = setTimeout(() => { el.style.display = 'none'; }, 2400);
+        }
+
+        // ── MARK ALL ──
+        function markAll(e, categoryId) {
+            e.preventDefault();
+            const cat = document.getElementById(categoryId);
+            if (!cat) return;
+            const cbs = cat.querySelectorAll('input[type="checkbox"]');
+            const allChecked = Array.from(cbs).every(cb => cb.checked);
+            cbs.forEach(cb => {
+                cb.checked = !allChecked;
+                cb.closest('.task-item').classList.toggle('completed', cb.checked);
+                saveCheckbox(cb);
+            });
+            updateProgress();
+            if (!allChecked) showAlert('⬡ ALL QUESTS IN CATEGORY COMPLETED');
+        }
+
+        // ── DATE/TIME ──
+        function updateDateTime() {
+            const now = new Date();
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('currentTime').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        // ── CHECK FOR WEEKLY RESET ──
+        // Clears checkboxes at start of new week but preserves stats + history
+        function checkWeeklyReset() {
+            const data = loadData();
+            const ws = weekStart();
+            if (!data.lastWeekStart) {
+                data.lastWeekStart = ws;
+                saveData(data);
+                return;
+            }
+            if (data.lastWeekStart !== ws) {
+                // New week — keep stats and history, just mark new week start
+                data.lastWeekStart = ws;
+                // Remove today's checks so the page starts fresh
+                if (data.checks) {
+                    const newChecks = {};
+                    // Keep nothing from previous week days (only keep today's if any)
+                    Object.keys(data.checks).forEach(k => {
+                        if (k.startsWith(today())) newChecks[k] = data.checks[k];
+                    });
+                    data.checks = newChecks;
+                }
+                saveData(data);
+                showAlert('◈ NEW WEEK STARTED — STATS PRESERVED');
+            }
+        }
+
+        // ── NOTES SYSTEM ──
+        function loadNotes() {
+            const data = loadData();
+            return data.notes || [];
+        }
+
+        function saveNotes(notes) {
+            const data = loadData();
+            data.notes = notes;
+            saveData(data);
+        }
+
+        function renderNotes() {
+            const notes = loadNotes();
+            const list = document.getElementById('notesList');
+            const empty = document.getElementById('notesEmpty');
+            const count = document.getElementById('notesCount');
+            if (!list) return;
+            count.textContent = notes.length + (notes.length === 1 ? ' entry' : ' entries');
+            if (notes.length === 0) {
+                empty.style.display = 'block';
+                // Remove all note items
+                list.querySelectorAll('.note-item').forEach(n => n.remove());
+                return;
+            }
+            empty.style.display = 'none';
+            list.querySelectorAll('.note-item').forEach(n => n.remove());
+            // Render newest first
+            [...notes].reverse().forEach((n, ri) => {
+                const realIdx = notes.length - 1 - ri;
+                const div = document.createElement('div');
+                div.className = 'note-item';
+                div.innerHTML = `<span class="note-time">${n.time}</span><span class="note-text">${escapeHtml(n.text)}</span><button class="note-del" onclick="deleteNote(${realIdx})" title="Delete">✕</button>`;
+                list.appendChild(div);
+            });
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function addNote() {
+            const input = document.getElementById('noteInput');
+            const text = input.value.trim();
+            if (!text) return;
+            const notes = loadNotes();
+            const now = new Date();
+            const time = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' +
+                now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            notes.push({ text, time });
+            saveNotes(notes);
+            input.value = '';
+            renderNotes();
+            showAlert('◈ NOTE LOGGED');
+        }
+
+        function deleteNote(idx) {
+            const notes = loadNotes();
+            notes.splice(idx, 1);
+            saveNotes(notes);
+            renderNotes();
+        }
+
+        // ── RESET SYSTEM ──
+        function confirmReset() {
+            document.getElementById('resetModalOverlay').classList.add('open');
+        }
+        function closeResetModal() {
+            document.getElementById('resetModalOverlay').classList.remove('open');
+        }
+        function executeReset() {
+            // Wipe all stored data (local + cloud)
+            localStorage.removeItem(STORAGE_KEY);
+            _localCache = {};
+            if (_firebaseReady && _db) _db.ref('tracker').remove();
+            closeResetModal();
+            showAlert('◈ SYSTEM RESET COMPLETE');
+            // Uncheck all checkboxes and remove completed class
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                cb.checked = false;
+                const item = cb.closest('.task-item');
+                if (item) item.classList.remove('completed');
+            });
+            // Clear notes UI
+            renderNotes();
+            // Reset all display values
+            updateProgress();
+            setTimeout(() => location.reload(), 1200);
+        }
+
+        // ── INIT ──
+        window.addEventListener('load', async () => {
+            await initFirebase();
+            await cloudLoad();
+            checkDailyReset();
+            checkWeeklyReset();
+            updateDateTime();
+            restoreCheckboxes();
+            updateProgress();
+            renderNotes();
+            setInterval(updateDateTime, 1000);
+        });
+    </script>
+</body>
+
+</html>
